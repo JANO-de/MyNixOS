@@ -25,6 +25,14 @@
       # Deskflow: this machine serves the keyboard/mouse; desktop joins.
       modules.programs.deskflow.role = "server";
 
+      # Without this, custom substituters (e.g. from a flake's nixConfig) are
+      # silently ignored for this user's builds, and the daemon just rebuilds from
+      # source.
+      nix.settings.trusted-users = [
+        "root"
+        "jano"
+      ];
+
       programs.nyaa-si.enable = true;
       networking.firewall.allowedTCPPorts = [ 24800 ];
 
