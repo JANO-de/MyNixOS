@@ -25,12 +25,7 @@
       # Deskflow: this machine serves the keyboard/mouse; desktop joins.
       modules.programs.deskflow.role = "server";
 
-      programs.orchard.enable = true;
-      programs.niXscout.enable = true;
       programs.nyaa-si.enable = true;
-      programs.ytm-rs.enable = true;
-      programs.neo-mangal.enable = true;
-      programs.deviload.enable = true;
       networking.firewall.allowedTCPPorts = [ 24800 ];
 
       # Hybrid graphics (Intel iGPU + RTX 3050): PRIME offload.

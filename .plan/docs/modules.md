@@ -1,15 +1,15 @@
 # Modules
 
-Naming: local modules use `modules.<area>.<name>`; single-app wrappers (orchard, niXscout, ...) keep `programs.<name>.enable` like nixpkgs. Each module is a file `parts/<area>/<name>.nix` defining `flake.nixosModules.<area>-<name>`. `core` is always on; `hardware`, `services`, `theme`, `programs`, `desktop` and `server` have one `modules.<area>.enable` each, set by the host. The list below is a map; the authoritative list is `grep -rn 'options\.' parts`.
+Naming: local modules use `modules.<area>.<name>`; single-app wrappers (nyaa-si, ytm-player, ...) keep `programs.<name>.enable` like nixpkgs. Each module is a file `parts/<area>/<name>.nix` defining `flake.nixosModules.<area>-<name>`. `core` is always on; `hardware`, `services`, `theme`, `programs`, `desktop` and `server` have one `modules.<area>.enable` each, set by the host. The list below is a map; the authoritative list is `grep -rn 'options\.' parts`.
 
 ## `modules.desktop.*` (`parts/desktop/`)
 
 | Option | File | Meaning |
 |--------|------|---------|
 | `enable` | session.nix | the desktop session (SDDM X11 greeter, Wayland session basics) |
-| `compositor` (`niri`/`none`) | compositor.nix | installs niri (niri-flake, unstable) plus kitty and rofi |
+| `compositor` (`niri`/`none`) | compositor.nix | installs niri (niri-flake, unstable) plus kitty |
 | `shell` (`noctalia`/`none`) | shell.nix | Noctalia as a systemd user unit; needs a compositor |
-| `dotfiles.{enable,repoPath,host,dir}` | dotfiles.nix | link `~/.config/{kitty,niri,rofi}` to `hosts/<host>/dotfiles/` in the live checkout |
+| `dotfiles.{enable,repoPath,host,dir}` | dotfiles.nix | link `~/.config/{kitty,niri}` to `hosts/<host>/dotfiles/` in the live checkout |
 
 ## `modules.hardware.*` (`parts/hardware/`)
 
@@ -30,7 +30,7 @@ Naming: local modules use `modules.<area>.<name>`; single-app wrappers (orchard,
 
 | Option | File |
 |--------|------|
-| `books`, `freshrss`, `homepage`, `itTools`, `openWebui`, `openwa`, `stirlingPdf`, `uptimeKuma`, `caddy` (`enable`) | one file each |
+| `books`, `freshrss`, `homepage`, `itTools`, `openwa`, `stirlingPdf`, `uptimeKuma`, `caddy` (`enable`) | one file each |
 | `jellyfin.{enable,dataDir,cacheDir,mediaDir}` | jellyfin.nix |
 | `kavita.{enable,port}` | kavita.nix |
 | `mediaStack.{enable,mediaDir,downloadDir,qbittorrent.enable}` | media-stack.nix |
@@ -45,8 +45,8 @@ Host-only modules (no flag): `server-vikunja`, `server-ntfy`, `server-adguard`, 
 | `modules.programs.enable` | default.nix | the program sets |
 | `modules.programs.profile` (`full`/`lean`) | default.nix | which set the host gets |
 | `modules.programs.deskflow.{role,serverAddress}` | default.nix, deskflow.nix | keyboard/mouse sharing (`none`/`server`/`client`) |
-| `modules.programs.{ai,apps,files,office,spotify}.enable` | one file each | everyday sets: local AI, apps, file tools, office, Spotify |
-| `programs.{orchard,niXscout,nyaa-si,neo-mangal,vid-dl,ytm-player,ytm-rs,ytui,deviload}.enable` | one file each | single-app wrappers |
+| `modules.programs.{apps,files,spotify}.enable` | one file each | everyday sets: apps, file tools, Spotify |
+| `programs.{nyaa-si,vid-dl,ytm-player,ytui}.enable` | one file each | single-app wrappers |
 
 ## Other
 

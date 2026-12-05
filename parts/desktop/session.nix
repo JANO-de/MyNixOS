@@ -21,9 +21,6 @@ _: {
       };
     in
     {
-      imports = [
-      ];
-
       options.modules.desktop = {
         enable = lib.mkEnableOption "the desktop session (login screen, Wayland session basics)";
       };

@@ -18,7 +18,6 @@ _: {
         seerr = 5055;
         kavita = 5000;
         uptime-kuma = 3001;
-        open-webui = 8082;
       };
 
       site = port: { extraConfig = "reverse_proxy 127.0.0.1:${toString port}"; };

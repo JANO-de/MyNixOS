@@ -1,7 +1,7 @@
 # Compositor switch: modules.desktop.compositor = "niri" | "none".
 # The shell (bar, panels, notifications) is chosen separately in shell.nix.
 # niri.service pulls in graphical-session.target, so the shell's user unit starts with it.
-# kitty (terminal) and rofi (launcher) are installed with the compositor.
+# kitty (terminal) is installed with the compositor.
 _: {
   flake.nixosModules.desktop-compositor =
     {
@@ -30,7 +30,6 @@ _: {
           (lib.mkIf (cfg.compositor != "none") {
             environment.systemPackages = [
               pkgs.kitty
-              pkgs.rofi
             ];
           })
           (lib.mkIf (cfg.compositor == "niri") {

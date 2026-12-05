@@ -241,22 +241,6 @@ _: {
               ];
             }
             {
-              "AI" = [
-                (svc "llama.cpp" {
-                  href = "http://100.116.102.50:8081";
-                  description = "Local LLM server";
-                  icon = "mdi-brain";
-                  siteMonitor = "${local}:8081";
-                })
-                (svc "Open WebUI" {
-                  href = "http://chat.home.arpa";
-                  description = "Chat with the local models";
-                  icon = "open-webui.png";
-                  siteMonitor = "${local}:8082";
-                })
-              ];
-            }
-            {
               "System" = [
                 (svc "Stirling PDF" {
                   href = "https://${host}:18085";
@@ -391,7 +375,6 @@ _: {
         # Dashboard reachable from the tailnet only.
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
           8080
-          # 8081 # llama.cpp, if you want its link to work from your phone
         ];
       };
     };

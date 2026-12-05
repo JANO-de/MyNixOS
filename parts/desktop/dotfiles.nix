@@ -19,7 +19,6 @@ _: {
       names = [
         "kitty"
         "niri"
-        "rofi"
       ];
     in
     {
@@ -55,8 +54,6 @@ _: {
             xdg.configFile = lib.genAttrs names (n: {
               source = config.lib.file.mkOutOfStoreSymlink "${cfg.dir}/${n}";
             });
-            xdg.dataFile."noctalia/plugins/island".source =
-              config.lib.file.mkOutOfStoreSymlink "${cfg.dir}/noctalia-plugin-island";
           };
       };
     };

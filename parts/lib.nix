@@ -45,20 +45,12 @@ let
     "programs-lean"
     "programs-full"
     "programs-apps"
-    "programs-office"
     "programs-files"
-    "programs-ai"
     "programs-spotify"
     "programs-deskflow"
-    "orchard"
-    "niXscout"
     "nyaa-si"
-    "neo-mangal"
-    "vid-dl"
-    "programs-ytm-rs"
     "programs-ytm-player"
     "programs-ytui"
-    "programs-deviload"
     # server
     "server-books"
     "server-caddy-lan"
@@ -70,7 +62,6 @@ let
     "server-kavita"
     "server-media-stack"
     "server-media-tracker"
-    "server-open-webui"
     "server-openwa"
     "server"
     "server-stirling-pdf"
@@ -108,7 +99,6 @@ in
         specialArgs = { inherit inputs theme; };
         modules = [
           inputs.home-manager.nixosModules.home-manager
-          inputs.forge.nixosModules.default
           inputs.niri-flake.nixosModules.niri
           inputs.noctalia.nixosModules.default
           inputs.stylix.nixosModules.stylix
@@ -117,10 +107,7 @@ in
         ++ map resolve (lib.unique modules)
         ++ [
           {
-            nixpkgs.overlays = [
-              inputs.rust-overlay.overlays.default
-              self.overlays.default
-            ];
+            nixpkgs.overlays = [ self.overlays.default ];
           }
         ];
       };

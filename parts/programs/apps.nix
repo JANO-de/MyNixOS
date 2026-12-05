@@ -1,4 +1,4 @@
-# Everyday apps: browsers, chat, password manager, Claude, OpenCode, VPN.
+# Everyday apps: browser, chat, password manager, VPN.
 _: {
   flake.nixosModules.programs-apps =
     {
@@ -14,24 +14,20 @@ _: {
     in
     {
       options.modules.programs.apps.enable =
-        lib.mkEnableOption "everyday apps (Zen, Chromium, Vesktop, Bazaar, Bitwarden, Claude Desktop, OpenCode, Proton VPN)";
+        lib.mkEnableOption "everyday apps (Zen, Vesktop, Bazaar, Bitwarden, Serein, Viu)";
 
       config = lib.mkIf cfg.enable {
         environment.systemPackages = with pkgs; [
           inputs.zen-browser.packages.${system}.default
-          chromium
           obsidian
-          vivaldi
+          android-tools
           vesktop
-          inputs.tuimessenger.packages.${system}.default
-          mpv # media previews for tuimessenger
+          inputs.serein.packages.${pkgs.stdenv.hostPlatform.system}.default
           strawberry
           parabolic
           bazaar
           bitwarden-cli
-          inputs.opencode-flake.packages.${system}.opencode-avx
           inputs.viu.packages.${system}.default
-          codex
           stirling-pdf-desktop
         ];
       };

@@ -44,17 +44,23 @@
         ];
       };
 
+      # Second NVMe (WD 232GB, btrfs): dedicated games drive.
+      fileSystems."/mnt/games" = {
+        device = "/dev/disk/by-uuid/60450cb4-ac8c-4cb3-b8b3-aceb05851d94";
+        fsType = "btrfs";
+        options = [
+          "nofail"
+          "noatime"
+        ];
+      };
+
       # Deskflow: this machine joins the laptop's keyboard/mouse server.
       modules.programs.deskflow = {
         role = "client";
         serverAddress = "laptop";
       };
 
-      programs.orchard.enable = true;
-      programs.niXscout.enable = true;
       programs.nyaa-si.enable = true;
-      programs.neo-mangal.enable = true;
-      programs.vid-dl.enable = true;
       programs.ytm-player.enable = true;
       programs.ytui.enable = true;
 
@@ -73,6 +79,7 @@
       "services-wol"
       "server-adguard"
       "programs-music-dl"
+      "programs-rscord"
       "server-music-autotag"
       "services-backup"
       "services-scrub"

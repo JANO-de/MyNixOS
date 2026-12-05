@@ -17,7 +17,7 @@
 1. `flake.nixosModules.host-<name>`: the host switchboard (`modules.*` flags, hostname, state version, host-only settings).
 2. `flake.nixosConfigurations.<name> = self.lib.mkHost { modules = [ "host-<name>" ... ] ++ self.lib.commonModules; }`.
 
-`mkHost` builds `nixosSystem` with `specialArgs = { inputs, theme }` and these modules, in order: home-manager, forge, niri-flake, noctalia, stylix, nix-gaming platform optimizations, then the host's module list (names resolve to `self.nixosModules.<name>`, duplicates removed), then an overlay module (`rust-overlay`, `self.overlays.default`).
+`mkHost` builds `nixosSystem` with `specialArgs = { inputs, theme }` and these modules, in order: home-manager, forge, niri-flake, noctalia, stylix, nix-gaming platform optimizations, then the host's module list (names resolve to `self.nixosModules.<name>`, duplicates removed), then an overlay module (`self.overlays.default`).
 
 `commonModules` is every option-gated feature module. Each is off until the host sets its `modules.*` option, so a host only lists extras that have no enable switch. The order matches the old loader so list-valued options merge the same way. The CachyOS kernel overlay is `modules.hardware.cachyos.enable` (off everywhere).
 

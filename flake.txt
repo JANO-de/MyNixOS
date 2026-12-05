@@ -1,0 +1,1324 @@
+==> parts/services/tailscale.nix <==
+# Tailscale VPN: tailscaled as a system service.
+_: {
+  flake.nixosModules.services-tailscale =
+    { config, lib, ... }:
+
+    let
+      cfg = config.modules.services.tailscale;
+    in
+    {
+      options.modules.services.tailscale.enable =
+        lib.mkEnableOption "Tailscale (tailscaled system service; `tailscale up` works without sudo for jano)";
+
+      config = lib.mkIf cfg.enable {
+        services.tailscale = {
+          enable = true;
+          openFirewall = true; # UDP 41641: direct connections (relays work without it)
+          extraSetFlags = [ "--operator=jano" ];
+        };
+      };
+    };
+}
+
+==> parts/hosts/desktop.nix <==
+# Desktop PC: AMD + NVIDIA (GTX 1060). niri + Noctalia.
+{ self, ... }:
+{
+  flake.nixosModules.host-desktop =
+    _:
+
+    {
+
+      networking.hostName = "desktop";
+
+      modules.hardware.enable = true;
+      modules.hardware.nvidia.enable = true;
+      modules.hardware.openrgb.enable = true;
+      modules.services.enable = true;
+      modules.services.qmk.enable = true;
+      modules.services.smartd.enable = true;
+      modules.services.virtualbox.enable = true;
+      modules.services.tailscale.enable = true;
+      modules.server.enable = true; # all home-server services (tailscale stays separate)
+      modules.theme.enable = true;
+      modules.gaming.all = true;
+      modules.programs.enable = true;
+      modules.desktop.enable = true;
+      modules.desktop.compositor = "niri";
+      modules.desktop.shell = "noctalia";
+      services.upower.enable = true; # battery service
+
+      # Without this, custom substituters (e.g. from a flake's nixConfig) are
+      # silently ignored for this user's builds, and the daemon just rebuilds from
+      # source.
+      nix.settings.trusted-users = [
+        "root"
+        "jano"
+      ];
+
+      # Internal data drives (ext4). "nofail" keeps boot snappy if one is missing,
+      # "noatime" avoids needless write traffic.
+      fileSystems."/mnt/ssd" = {
+        device = "/dev/disk/by-uuid/949f3a95-eae7-4068-a57a-ff0d695142e1";
+        fsType = "ext4";
+        options = [
+          "nofail"
+          "noatime"
+        ];
+      };
+
+      # Second NVMe (WD 232GB, btrfs): dedicated games drive.
+      fileSystems."/mnt/games" = {
+        device = "/dev/disk/by-uuid/60450cb4-ac8c-4cb3-b8b3-aceb05851d94";
+        fsType = "btrfs";
+        options = [
+          "nofail"
+          "noatime"
+        ];
+      };
+
+      # Deskflow: this machine joins the laptop's keyboard/mouse server.
+      modules.programs.deskflow = {
+        role = "client";
+        serverAddress = "laptop";
+      };
+
+      programs.nyaa-si.enable = true;
+      programs.ytm-player.enable = true;
+      programs.ytui.enable = true;
+
+      modules.desktop.dotfiles.enable = true;
+
+      system.stateVersion = "26.05";
+    };
+
+  flake.nixosConfigurations.desktop = self.lib.mkHost {
+    modules = [
+      "host-desktop"
+      "server-vikunja"
+      "server-ntfy"
+      "services-ntfy-alerts"
+      "theme-stylix"
+      "services-wol"
+      "server-adguard"
+      "programs-music-dl"
+      "server-music-autotag"
+      "services-backup"
+      "services-scrub"
+      "server-navidrome"
+      ../../hosts/desktop/hardware-configuration.nix
+    ]
+    ++ self.lib.commonModules;
+  };
+}
+
+==> parts/hosts/laptop.nix <==
+# Laptop: Intel + NVIDIA (PRIME offload), stock kernel (CachyOS: modules.hardware.cachyos.enable, off).
+# niri + Noctalia.
+{ self, ... }:
+{
+  flake.nixosModules.host-laptop =
+    { pkgs, ... }:
+
+    {
+
+      networking.hostName = "laptop";
+
+      modules.hardware.enable = true;
+      modules.hardware.nvidia.enable = true;
+      modules.services.enable = true;
+      modules.services.qmk.enable = true;
+      modules.services.virtualbox.enable = true;
+      modules.services.tailscale.enable = true;
+      modules.theme.enable = true;
+      modules.gaming.all = true;
+      modules.programs.enable = true;
+      modules.desktop.enable = true;
+      modules.desktop.compositor = "niri";
+      modules.desktop.shell = "noctalia";
+
+      # Deskflow: this machine serves the keyboard/mouse; desktop joins.
+      modules.programs.deskflow.role = "server";
+
+      programs.nyaa-si.enable = true;
+      networking.firewall.allowedTCPPorts = [ 24800 ];
+
+      # Hybrid graphics (Intel iGPU + RTX 3050): PRIME offload.
+      hardware.nvidia.prime = {
+        offload.enable = true;
+        offload.enableOffloadCmd = true;
+        intelBusId = "PCI:0:2:0";
+        nvidiaBusId = "PCI:1:0:0";
+      };
+
+      modules.artcraft.enable = true;
+      modules.desktop.dotfiles.enable = true;
+
+      #Required
+      environment.systemPackages = [ pkgs.xwayland-satellite ];
+      system.stateVersion = "26.05";
+    };
+
+  flake.nixosConfigurations.laptop = self.lib.mkHost {
+    modules = [
+      "host-laptop"
+
+      ../../hosts/laptop/hardware-configuration.nix
+    ]
+    ++ self.lib.commonModules
+    ++ [ "theme-stylix" ];
+  };
+}
+
+==> parts/services/networking.nix <==
+# Networking: NetworkManager, firewall, reverse-path.
+# Nothing is opened on every interface any more: services open their own ports on
+# tailscale0 only (see media-stack.nix, homepage.nix, caddy.nix). Jellyfin still
+# opens its own.
+_: {
+  flake.nixosModules.services-networking =
+    { config, lib, ... }:
+
+    {
+      config = lib.mkIf config.modules.services.enable {
+        networking.networkmanager.enable = true;
+        networking.firewall = {
+          enable = true;
+          # "loose" is what Tailscale needs; `false` switched reverse-path filtering off entirely.
+          checkReversePath = "loose";
+        };
+      };
+    };
+}
+
+==> parts/server/media-stack.nix <==
+# Media automation: Prowlarr (indexers) -> Sonarr/Radarr/Lidarr (library) -> qBittorrent (downloads)
+# -> /mnt/storage/media (Jellyfin), plus Jellyseerr (request page) and Bazarr (subtitles).
+# Web UIs are only opened on the tailscale0 interface.
+_: {
+  flake.nixosModules.server-media-stack =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+
+    let
+      cfg = config.modules.services.mediaStack;
+      ports = {
+        sonarr = 8989;
+        radarr = 7878;
+        prowlarr = 9696;
+        lidarr = 8686;
+        bazarr = 6767;
+        jellyseerr = 5055;
+        qbittorrent = 8112; # not 8080: Homepage uses it
+      };
+    in
+    {
+      options.modules.services.mediaStack = {
+        enable = lib.mkEnableOption "Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, qBittorrent and Jellyseerr";
+
+        mediaDir = lib.mkOption {
+          type = lib.types.path;
+          default = config.modules.services.jellyfin.mediaDir;
+          description = "Media library root (Jellyfin reads it, Sonarr/Radarr write it).";
+        };
+
+        downloadDir = lib.mkOption {
+          type = lib.types.path;
+          default = "/mnt/storage/downloads";
+          description = "Where qBittorrent downloads (same disk as mediaDir so imports are instant hardlinks/moves).";
+        };
+
+        qbittorrent.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Run qBittorrent as the download client (turn off if you bring your own).";
+        };
+      };
+
+      config = lib.mkIf cfg.enable {
+        # Shared "users" group so jano, Jellyfin and the *arr apps can all read/write the library.
+        services.sonarr = {
+          enable = true;
+          group = "users";
+        };
+        services.radarr = {
+          enable = true;
+          group = "users";
+        };
+        services.prowlarr.enable = true;
+        services.lidarr = {
+          enable = true;
+          group = "users";
+        };
+        # Bazarr writes .srt files next to the media, so it needs the shared group too.
+        services.bazarr = {
+          enable = true;
+          group = "users";
+          listenPort = ports.bazarr;
+        };
+        services.seerr.enable = true; # renamed from services.jellyseerr
+
+        services.qbittorrent = lib.mkIf cfg.qbittorrent.enable {
+          enable = true;
+          group = "users";
+          webuiPort = ports.qbittorrent;
+          serverConfig.Preferences.WebUI = {
+            LocalHostAuth = false;
+            AuthSubnetWhitelistEnabled = true;
+            AuthSubnetWhitelist = "172.16.0.0/12";
+            HostHeaderValidation = false;
+            CSRFProtection = false;
+          };
+          serverConfig.BitTorrent."Session\\GlobalMaxRatio" = "0.01";
+        };
+
+        environment.systemPackages = [
+          (pkgs.writeShellScriptBin "magnet-add" ''
+            ${pkgs.curl}/bin/curl -s -F "urls=$1" \
+              http://127.0.0.1:${toString ports.qbittorrent}/api/v2/torrents/add
+          '')
+          (pkgs.makeDesktopItem {
+            name = "magnet-add";
+            desktopName = "Add magnet to qBittorrent";
+            exec = "magnet-add %u";
+            mimeTypes = [ "x-scheme-handler/magnet" ];
+            noDisplay = true;
+          })
+        ];
+
+        xdg.mime.defaultApplications."x-scheme-handler/magnet" = "magnet-add.desktop";
+
+        # Group-writable files so jano can still manage what the apps create.
+        systemd.services.sonarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.radarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.lidarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.bazarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.qbittorrent.serviceConfig.UMask = lib.mkIf cfg.qbittorrent.enable (
+          lib.mkForce "0002"
+        );
+
+        systemd.tmpfiles.rules = [
+          ''d "${cfg.mediaDir}/Movies" 0775 jano users -''
+          ''d "${cfg.mediaDir}/TV Shows" 0775 jano users -''
+          ''d "${cfg.mediaDir}/Music" 0775 jano users -''
+          ''d "${cfg.mediaDir}/Books" 0775 jano users -''
+          ''d "${cfg.downloadDir}" 0775 jano users -''
+        ];
+
+        # Reachable over Tailscale only.
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = lib.attrValues ports;
+      };
+    };
+}
+
+==> parts/server/caddy.nix <==
+# Caddy: HTTPS in front of the apps that have their own login, tailnet only.
+#   https://<host>/          -> Homepage
+#   https://<host>:<port+10000> -> each app below (Jellyfin 8096 -> :18096)
+# Certificates come from Tailscale (needs "HTTPS Certificates" enabled in the Tailscale
+# admin console, DNS page). Sonarr/Radarr/Lidarr/Prowlarr/Bazarr/qBittorrent are NOT
+# proxied: they trust requests from localhost, which would bypass their login.
+_: {
+  flake.nixosModules.server-caddy =
+    { config, lib, ... }:
+
+    let
+      cfg = config.modules.services.caddy;
+      host = "desktop.tailc8366c.ts.net";
+      offset = 10000;
+
+      apps = {
+        jellyfin = 8096;
+        seerr = 5055;
+        kavita = 5000;
+        uptime-kuma = 3001;
+      };
+
+      site = port: { extraConfig = "reverse_proxy 127.0.0.1:${toString port}"; };
+    in
+    {
+      options.modules.services.caddy.enable =
+        lib.mkEnableOption "Caddy HTTPS reverse proxy (tailnet only)";
+
+      config = lib.mkIf cfg.enable {
+        # Let Caddy fetch the *.ts.net certificate from tailscaled.
+        services.tailscale.permitCertUid = "caddy";
+
+        services.caddy = {
+          enable = true;
+          virtualHosts = {
+            "${host}" = site 8080;
+          }
+          // lib.mapAttrs' (
+            _: port: lib.nameValuePair "${host}:${toString (port + offset)}" (site port)
+          ) apps;
+        };
+
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+          80
+          443
+        ]
+        ++ map (port: port + offset) (lib.attrValues apps);
+      };
+    };
+}
+
+==> parts/server/it-tools.nix <==
+# IT-Tools: static developer toolbox served by Caddy at https://\<host\>:18090 (tailnet only).
+_: {
+  flake.nixosModules.server-it-tools =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+
+    let
+      cfg = config.modules.services.itTools;
+      host = "desktop.tailc8366c.ts.net";
+      port = 18090;
+    in
+    {
+      options.modules.services.itTools.enable = lib.mkEnableOption "IT-Tools";
+
+      config = lib.mkIf cfg.enable {
+        services.caddy.enable = true;
+        services.caddy.virtualHosts."${host}:${toString port}".extraConfig = ''
+          root * ${pkgs.it-tools}/lib
+          try_files {path} /index.html
+          file_server
+        '';
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ port ];
+      };
+    };
+}
+
+==> parts/lib.nix <==
+# Shared helpers.
+#   flake.lib.commonModules  every feature module that is switched by an option (or is plain
+#                            config every host wants). A host gets all of them and turns the
+#                            ones it needs on with modules.*; the order is the old loader's.
+#   flake.lib.mkHost         the one place that builds a nixosSystem. Strings in `modules` are
+#                            names under flake.nixosModules, anything else is passed through.
+# Host-only modules (no enable switch, e.g. server-vikunja) are listed by the host itself.
+{
+  inputs,
+  self,
+  lib,
+  ...
+}:
+let
+  system = "x86_64-linux";
+  theme = import ./theme/_palette.nix;
+
+  commonModules = [
+    # core
+    "core-boot"
+    "core-nix"
+    "core-users"
+    "core-locale"
+    "core-fonts"
+    "core-shell"
+    "core-home-manager"
+    # desktop
+    "desktop-compositor"
+    "desktop-dotfiles"
+    "desktop-session"
+    "desktop-shell"
+    # dev
+    "dev-fullstack"
+    "dev-java"
+    # hardware
+    "hardware"
+    "hardware-bluetooth"
+    "hardware-firmware"
+    "hardware-drives"
+    "hardware-nvidia"
+    "hardware-cachyos"
+    "hardware-openrgb"
+    # programs
+    "programs"
+    "programs-lean"
+    "programs-full"
+    "programs-apps"
+    "programs-files"
+    "programs-spotify"
+    "programs-deskflow"
+    "nyaa-si"
+    "programs-ytm-player"
+    "programs-ytui"
+    # server
+    "server-books"
+    "server-caddy-lan"
+    "server-caddy"
+    "server-freshrss"
+    "server-homepage"
+    "server-it-tools"
+    "server-jellyfin"
+    "server-kavita"
+    "server-media-stack"
+    "server-media-tracker"
+    "server-openwa"
+    "server"
+    "server-stirling-pdf"
+    "server-uptime-kuma"
+    # services
+    "services"
+    "services-networking"
+    "services-audio"
+    "services-printing"
+    "services-ssh"
+    "services-flatpak"
+    "services-waydroid"
+    "services-powertop"
+    "services-smartd"
+    "services-artcraft"
+    "services-virtualbox"
+    "services-qmk"
+    "services-tailscale"
+    # theme
+    "theme"
+    # gaming
+    "gaming"
+  ];
+
+  resolve = m: if builtins.isString m then self.nixosModules.${m} else m;
+in
+{
+  flake.lib = {
+    inherit commonModules;
+
+    mkHost =
+      { modules }:
+      inputs.nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = { inherit inputs theme; };
+        modules = [
+          inputs.home-manager.nixosModules.home-manager
+          inputs.niri-flake.nixosModules.niri
+          inputs.noctalia.nixosModules.default
+          inputs.stylix.nixosModules.stylix
+          inputs.nix-gaming.nixosModules.platformOptimizations
+        ]
+        ++ map resolve (lib.unique modules)
+        ++ [
+          {
+            nixpkgs.overlays = [ self.overlays.default ];
+          }
+        ];
+      };
+  };
+}
+
+==> parts/server/vikunja.nix <==
+# Vikunja: self-hosted to-do app, served on http://todo.home.arpa via caddy-lan.nix.
+# Homepage has no built-in to-do widget, so Homepage links to this app instead.
+# SQLite by default, data in /var/lib/vikunja (worth adding to the restic paths).
+_: {
+  flake.nixosModules.server-vikunja = _: {
+    services.vikunja = {
+      enable = true;
+      frontendScheme = "http";
+      frontendHostname = "todo.home.arpa";
+      port = 3456;
+      settings.service.enableregistration = false;
+    };
+  };
+}
+
+==> parts/server/ntfy.nix <==
+# ntfy: self-hosted push notifications, served on http://ntfy.home.arpa via caddy-lan.nix.
+# Also reachable over Tailscale on :2586 so the phone app works away from home.
+_: {
+  flake.nixosModules.server-ntfy = _: {
+    services.ntfy-sh = {
+      enable = true;
+      settings = {
+        base-url = "http://ntfy.home.arpa";
+        listen-http = ":2586";
+        behind-proxy = true;
+      };
+    };
+
+    networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 2586 ];
+  };
+}
+
+==> parts/server/kavita.nix <==
+# Kavita: reader/server for the Books folder (ebooks, PDFs, comics, manga).
+# Reachable over Tailscale (http :5000, https :15000 via caddy.nix).
+_: {
+  flake.nixosModules.server-kavita =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+
+    let
+      cfg = config.modules.services.kavita;
+      tokenFile = "/var/lib/kavita-token";
+    in
+    {
+      options.modules.services.kavita = {
+        enable = lib.mkEnableOption "Kavita book, comic and manga server";
+
+        port = lib.mkOption {
+          type = lib.types.port;
+          default = 5000;
+          description = "HTTP port Kavita listens on.";
+        };
+      };
+
+      config = lib.mkIf cfg.enable {
+        services.kavita = {
+          enable = true;
+          tokenKeyFile = tokenFile;
+          settings.Port = cfg.port;
+        };
+
+        # Kavita needs a random signing key on disk. Create it once, outside the repo.
+        systemd.services.kavita-token = {
+          description = "Generate the Kavita token key";
+          requiredBy = [ "kavita.service" ];
+          before = [ "kavita.service" ];
+          serviceConfig.Type = "oneshot";
+          script = ''
+            if [ ! -s ${tokenFile} ]; then
+              ${pkgs.openssl}/bin/openssl rand -base64 96 | tr -d '\n' > ${tokenFile}
+            fi
+            chown kavita:kavita ${tokenFile}
+            chmod 600 ${tokenFile}
+          '';
+        };
+
+        # Read the library (/mnt/storage/media/Books is jano:users, 0775).
+        users.users.kavita.extraGroups = [ "users" ];
+
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ cfg.port ];
+      };
+    };
+}
+
+==> parts/server/adguard.nix <==
+# ---------------------------------------------------------------------------
+# TEMPORARY: local DNS for the home network (names like jellyfin.home.arpa).
+# AdGuard Home was picked because it is the easiest to start with. It can be
+# swapped for Pi-hole, Blocky, dnsmasq, Technitium or the router's own DNS later:
+# all that matters is that "*.home.arpa" resolves to the server's LAN IP and that
+# the router hands that server out as the DNS server. Caddy does the routing.
+# ---------------------------------------------------------------------------
+_: {
+  flake.nixosModules.server-adguard =
+    _:
+    let
+      serverIp = "192.168.0.114"; # replaced by deploy.sh; keep it static (DHCP reservation)
+      domain = "home.arpa"; # reserved for home networks (RFC 8375); avoid .home / .local
+    in
+    {
+      services.adguardhome = {
+        enable = true;
+        host = "0.0.0.0";
+        port = 3030; # web UI: http://<server>:3030
+        openFirewall = true; # opens the web UI port
+        mutableSettings = true;
+        settings = {
+          dns = {
+            # Bind to the LAN IP only, so it does not clash with systemd-resolved's
+            # stub listener on 127.0.0.53:53.
+            bind_hosts = [ serverIp ];
+            port = 53;
+            upstream_dns = [
+              "1.1.1.1"
+              "9.9.9.9"
+            ];
+            bootstrap_dns = [
+              "1.1.1.1"
+              "9.9.9.9"
+            ];
+          };
+          # One wildcard: every *.home.arpa name points at this server, Caddy routes by name.
+          filtering.rewrites = [
+            {
+              domain = "*.${domain}";
+              answer = serverIp;
+              enabled = true;
+            }
+          ];
+        };
+      };
+
+      networking.firewall.allowedTCPPorts = [ 53 ];
+      networking.firewall.allowedUDPPorts = [ 53 ];
+    };
+}
+
+==> parts/server/books.nix <==
+# Kapowarr (comics) + Shelfmark (books), Docker, localhost only; HTTPS via Caddy (tailnet only).
+#   Kapowarr  https://\<host\>:15656 -> <mediaDir>/Comics
+#   Shelfmark https://\<host\>:18084 -> <mediaDir>/Books
+_: {
+  flake.nixosModules.server-books =
+    { config, lib, ... }:
+
+    let
+      cfg = config.modules.services.books;
+      host = "desktop.tailc8366c.ts.net";
+      media = config.modules.services.jellyfin.mediaDir;
+    in
+    {
+      options.modules.services.books.enable = lib.mkEnableOption "Kapowarr and Shelfmark";
+
+      config = lib.mkIf cfg.enable {
+        virtualisation.docker.enable = true;
+        virtualisation.oci-containers.backend = "docker";
+
+        virtualisation.oci-containers.containers = {
+          kapowarr = {
+            image = "mrcas/kapowarr:latest";
+            ports = [ "127.0.0.1:5656:5656" ];
+            volumes = [
+              "/var/lib/kapowarr:/app/db"
+              "/mnt/storage/downloads/kapowarr:/app/temp_downloads"
+              "${media}/Comics:/comics-1"
+              "${media}/Manga:/manga-1"
+            ];
+          };
+          warp = {
+            image = "caomingjun/warp:latest";
+            ports = [ "172.17.0.1:1080:1080" ];
+            extraOptions = [
+              "--cap-add=NET_ADMIN"
+              "--device=/dev/net/tun"
+              "--sysctl=net.ipv4.conf.all.src_valid_mark=1"
+            ];
+            volumes = [ "/var/lib/warp:/var/lib/cloudflare-warp" ];
+          };
+          shelfmark = {
+            image = "ghcr.io/calibrain/shelfmark:latest";
+            ports = [ "127.0.0.1:8084:8084" ];
+            environment = {
+              PUID = "1000"; # jano
+              PGID = "100"; # users
+            };
+            volumes = [
+              "/var/lib/shelfmark:/config"
+              "${media}/Books:/books"
+            ];
+          };
+        };
+
+        systemd.tmpfiles.rules = [
+          "d /var/lib/kapowarr 0755 root root -"
+          "d /var/lib/shelfmark 0755 jano users -"
+          "d /mnt/storage/downloads/kapowarr 0775 root users -"
+          ''d "${media}/Comics" 0775 jano users -''
+          ''d "${media}/Manga" 0775 jano users -''
+        ];
+
+        services.caddy.enable = true;
+        services.caddy.virtualHosts."${host}:15656".extraConfig = "reverse_proxy 127.0.0.1:5656";
+        services.caddy.virtualHosts."${host}:18084".extraConfig = "reverse_proxy 127.0.0.1:8084";
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+          15656
+          18084
+        ];
+        networking.firewall.interfaces."docker0".allowedTCPPorts = [
+          8989
+          7878
+          9696
+          8686
+          6767
+          5055
+          8112
+          1080
+        ];
+      };
+    };
+}
+
+==> parts/server/uptime-kuma.nix <==
+# Uptime Kuma: pings/monitors your services and alerts you when one goes down.
+# Listens on localhost only; reach it through Caddy at https://<tailnet-name>:13001.
+_: {
+  flake.nixosModules.server-uptime-kuma =
+    { config, lib, ... }:
+
+    let
+      cfg = config.modules.services.uptimeKuma;
+    in
+    {
+      options.modules.services.uptimeKuma.enable = lib.mkEnableOption "Uptime Kuma monitoring";
+
+      config = lib.mkIf cfg.enable {
+        services.uptime-kuma = {
+          enable = true;
+          settings = {
+            HOST = "127.0.0.1";
+            PORT = "3001";
+          };
+        };
+      };
+    };
+}
+
+==> parts/server/navidrome.nix <==
+# Navidrome: music server (Subsonic API), serves /mnt/storage/media/Music on :4533
+_: {
+  flake.nixosModules.server-navidrome = _: {
+    services.navidrome = {
+      enable = true;
+      environmentFile = "/root/navidrome.env";
+      group = "users"; # media is jano:users, 0775
+      openFirewall = true; # remove if Caddy fronts it
+      settings = {
+        MusicFolder = "/mnt/storage/media/Music";
+        Address = "0.0.0.0"; # use "127.0.0.1" behind Caddy
+        Port = 4533;
+      };
+    };
+  };
+}
+
+==> parts/server/homepage.nix <==
+# Homepage: one dashboard listing the services hosted on this machine.
+# Widget secrets (API keys) live in /var/lib/homepage-secrets.env, NOT in the repo.
+_: {
+  flake.nixosModules.server-homepage =
+    { config, lib, ... }:
+
+    let
+      cfg = config.modules.services.homepage;
+      host = "desktop.tailc8366c.ts.net";
+      local = "http://localhost";
+      secretsFile = "/var/lib/homepage-secrets.env";
+
+      # Weather widget coordinates: change to your city.
+      latitude = 36.13;
+      longitude = -5.45;
+
+      # Link + live status dot for a service.
+      svc = name: attrs: { ${name} = attrs; };
+    in
+    {
+      options.modules.services.homepage.enable =
+        lib.mkEnableOption "Homepage dashboard on :8080 (reachable over Tailscale)";
+
+      config = lib.mkIf cfg.enable {
+        services.homepage-dashboard = {
+          enable = true;
+          listenPort = 8080;
+          # Homepage rejects requests whose Host header isn't listed here.
+          allowedHosts = "${host},${host}:8080,localhost:8080,127.0.0.1:8080,dash.home.arpa";
+          environmentFiles = [ secretsFile ];
+
+          # Gradient only shows if the background image can't load (offline).
+          customCSS = ''
+            body {
+              background: linear-gradient(160deg, #1c1c1f 0%, #0f0f11 100%) fixed;
+            }
+          '';
+
+          settings = {
+            title = "Desktop";
+            headerStyle = "boxedWidgets"; # clean | boxed | underlined | boxedWidgets
+            theme = "dark";
+            color = "slate"; # neutral; try zinc, stone, neutral or gray
+            cardBlur = "xl"; # sm | md | lg | xl
+            background = {
+              image = "https://images.unsplash.com/photo-1502790671504-542ad42d5189?w=2560&auto=format&fit=crop&q=80";
+              blur = "sm";
+              saturate = 100;
+              brightness = 50;
+              opacity = 100;
+            };
+            target = "_blank";
+            statusStyle = "dot"; # dot | basic
+            showStats = true;
+            useEqualHeights = true;
+            hideVersion = true;
+            iconStyle = "theme";
+            fiveColumns = false;
+            quicklaunch = {
+              searchDescriptions = true;
+              hideInternetSearch = false;
+              showSearchSuggestions = true;
+            };
+            layout = {
+              "Media" = {
+                header = true;
+                style = "row";
+                columns = 2;
+                icon = "mdi-play-circle-outline";
+              };
+              "Automation" = {
+                header = true;
+                style = "row";
+                columns = 4;
+                icon = "mdi-robot-outline";
+              };
+              "AI" = {
+                header = true;
+                style = "row";
+                columns = 2;
+                icon = "mdi-brain";
+              };
+              "System" = {
+                header = true;
+                style = "row";
+                columns = 2;
+                icon = "mdi-server";
+              };
+              "Dev" = {
+                header = true;
+                style = "row";
+                columns = 4;
+                icon = "mdi-code-braces";
+              };
+            };
+          };
+
+          services = [
+            {
+              "Media" = [
+                (svc "Jellyfin" {
+                  href = "http://jellyfin.home.arpa";
+                  description = "Watch movies, shows and music";
+                  icon = "jellyfin.png";
+                  siteMonitor = "${local}:8096";
+                  widget = {
+                    type = "jellyfin";
+                    url = "${local}:8096";
+                    key = "{{HOMEPAGE_VAR_JELLYFIN_KEY}}";
+                    enableBlocks = true;
+                    enableNowPlaying = true;
+                    enableUser = true;
+                    showEpisodeNumber = true;
+                  };
+                })
+                (svc "Jellyseerr" {
+                  href = "http://seerr.home.arpa";
+                  description = "Request movies and shows";
+                  icon = "jellyseerr.png";
+                  siteMonitor = "${local}:5055";
+                  widget = {
+                    type = "jellyseerr";
+                    url = "${local}:5055";
+                    key = "{{HOMEPAGE_VAR_JELLYSEERR_KEY}}";
+                  };
+                })
+                (svc "FreshRSS" {
+                  href = "https://${host}:18087";
+                  description = "RSS reader";
+                  icon = "freshrss.png";
+                  siteMonitor = "https://${host}:18087";
+                })
+                (svc "Kapowarr" {
+                  href = "https://${host}:15656";
+                  description = "Comics downloader";
+                  icon = "kapowarr.png";
+                  siteMonitor = "${local}:5656";
+                })
+                (svc "Shelfmark" {
+                  href = "https://${host}:18084";
+                  description = "Search and download books";
+                  icon = "shelfmark.png";
+                  siteMonitor = "${local}:8084";
+                })
+                (svc "Kavita" {
+                  href = "http://kavita.home.arpa";
+                  description = "Books, comics and manga";
+                  icon = "kavita.png";
+                  siteMonitor = "${local}:5000";
+                })
+                (svc "Navidrome" {
+                  href = "http://navidrome.home.arpa";
+                  description = "Music streaming (Subsonic)";
+                  icon = "navidrome.png";
+                  siteMonitor = "${local}:4533";
+                })
+              ];
+            }
+            {
+              "Automation" = [
+                (svc "Sonarr" {
+                  href = "http://100.116.102.50:8989";
+                  description = "TV shows and anime";
+                  icon = "sonarr.png";
+                  siteMonitor = "${local}:8989";
+                  widget = {
+                    type = "sonarr";
+                    url = "${local}:8989";
+                    key = "{{HOMEPAGE_VAR_SONARR_KEY}}";
+                    enableQueue = true;
+                  };
+                })
+                (svc "Radarr" {
+                  href = "http://100.116.102.50:7878";
+                  description = "Movies";
+                  icon = "radarr.png";
+                  siteMonitor = "${local}:7878";
+                  widget = {
+                    type = "radarr";
+                    url = "${local}:7878";
+                    key = "{{HOMEPAGE_VAR_RADARR_KEY}}";
+                    enableQueue = true;
+                  };
+                })
+                (svc "Prowlarr" {
+                  href = "http://100.116.102.50:9696";
+                  description = "Indexers";
+                  icon = "prowlarr.png";
+                  siteMonitor = "${local}:9696";
+                  widget = {
+                    type = "prowlarr";
+                    url = "${local}:9696";
+                    key = "{{HOMEPAGE_VAR_PROWLARR_KEY}}";
+                  };
+                })
+                (svc "Lidarr" {
+                  href = "http://100.116.102.50:8686";
+                  description = "Music";
+                  icon = "lidarr.png";
+                  siteMonitor = "${local}:8686";
+                })
+                (svc "Bazarr" {
+                  href = "http://100.116.102.50:6767";
+                  description = "Subtitles";
+                  icon = "bazarr.png";
+                  siteMonitor = "${local}:6767";
+                })
+                (svc "qBittorrent" {
+                  href = "http://100.116.102.50:8112";
+                  description = "Downloads";
+                  icon = "qbittorrent.png";
+                  siteMonitor = "${local}:8112";
+                  widget = {
+                    type = "qbittorrent";
+                    url = "${local}:8112";
+                    key = "{{HOMEPAGE_VAR_QBIT_KEY}}";
+                  };
+                })
+                (svc "Calendar" {
+                  description = "Upcoming episodes and movies";
+                  icon = "mdi-calendar";
+                  widget = {
+                    type = "calendar";
+                    firstDayInWeek = "monday";
+                    view = "monthly";
+                    maxEvents = 10;
+                    integrations = [
+                      {
+                        type = "sonarr";
+                        service_group = "Automation";
+                        service_name = "Sonarr";
+                      }
+                      {
+                        type = "radarr";
+                        service_group = "Automation";
+                        service_name = "Radarr";
+                      }
+                    ];
+                  };
+                })
+              ];
+            }
+            {
+              "System" = [
+                (svc "Stirling PDF" {
+                  href = "https://${host}:18085";
+                  description = "PDF tools";
+                  icon = "stirling-pdf.png";
+                  siteMonitor = "${local}:8085";
+                })
+                (svc "IT-Tools" {
+                  href = "https://${host}:18090";
+                  description = "Developer toolbox";
+                  icon = "it-tools.png";
+                })
+                (svc "Uptime Kuma" {
+                  href = "http://uptime.home.arpa";
+                  description = "Service monitoring and alerts";
+                  icon = "uptime-kuma.png";
+                  siteMonitor = "${local}:3001";
+                })
+                (svc "Vikunja" {
+                  href = "http://todo.home.arpa";
+                  description = "To-do lists and tasks";
+                  icon = "vikunja.png";
+                  siteMonitor = "${local}:3456";
+                })
+                (svc "Tailscale" {
+                  href = "https://login.tailscale.com/admin/machines";
+                  description = "Tailnet machines";
+                  icon = "tailscale.png";
+                })
+              ];
+            }
+          ];
+
+          bookmarks = [
+            {
+              "Dev" = [
+                (svc "Stirling PDF" [
+                  {
+                    abbr = "SP";
+                    href = "https://${host}:18085";
+                  }
+                ])
+                (svc "GitHub" [
+                  {
+                    abbr = "GH";
+                    href = "https://github.com";
+                  }
+                ])
+                (svc "NixOS Search" [
+                  {
+                    abbr = "NS";
+                    href = "https://search.nixos.org";
+                  }
+                ])
+                (svc "Home Manager" [
+                  {
+                    abbr = "HM";
+                    href = "https://home-manager-options.extranix.com";
+                  }
+                ])
+                (svc "NixOS Wiki" [
+                  {
+                    abbr = "NW";
+                    href = "https://wiki.nixos.org";
+                  }
+                ])
+                (svc "Torrent Claw" [
+                  {
+                    abbr = "TC";
+                    href = "https://torrentclaw.com/es";
+                  }
+                ])
+              ];
+            }
+          ];
+
+          widgets = [
+            {
+              greeting = {
+                text_size = "xl";
+                text = "Hello, jano";
+              };
+            }
+            {
+              datetime = {
+                text_size = "xl";
+                format = {
+                  timeStyle = "short";
+                  dateStyle = "medium";
+                  hourCycle = "h23";
+                };
+              };
+            }
+            {
+              resources = {
+                label = "System";
+                cpu = true;
+                memory = true;
+                cputemp = true;
+                uptime = true;
+                disk = "/";
+              };
+            }
+            {
+              resources = {
+                label = "Storage";
+                disk = "/mnt/storage";
+              };
+            }
+            {
+              openmeteo = {
+                label = "Weather";
+                inherit latitude longitude;
+                units = "metric";
+                cache = 10;
+              };
+            }
+            {
+              search = {
+                provider = "duckduckgo";
+                focus = false;
+                showSearchSuggestions = true;
+                target = "_blank";
+              };
+            }
+          ];
+        };
+
+        # Secrets file must exist or the service won't start; create it empty if missing.
+        systemd.tmpfiles.rules = [ "f ${secretsFile} 0600 root root -" ];
+
+        # Dashboard reachable from the tailnet only.
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+          8080
+        ];
+      };
+    };
+}
+
+==> parts/server/server.nix <==
+# modules.server.enable turns on every home-server service. Tailscale is NOT
+# included (laptop uses it too): enable modules.services.tailscale on the host.
+_: {
+  flake.nixosModules.server =
+    { config, lib, ... }:
+
+    {
+      options.modules.server.enable = lib.mkEnableOption "all home-server services (media, apps, proxy, monitoring)";
+
+      config = lib.mkIf config.modules.server.enable {
+        assertions = [
+          {
+            assertion = config.modules.services.tailscale.enable;
+            message = "modules.server.enable needs modules.services.tailscale.enable (Caddy certificates and firewall use it).";
+          }
+        ];
+
+        modules.services = {
+          jellyfin.enable = lib.mkDefault true;
+          mediaStack.enable = lib.mkDefault true;
+          mediaTracker.enable = lib.mkDefault true;
+          kavita.enable = lib.mkDefault true;
+          homepage.enable = lib.mkDefault true;
+          uptimeKuma.enable = lib.mkDefault true;
+          caddy.enable = lib.mkDefault true;
+          openwa.enable = lib.mkDefault true;
+          freshrss.enable = lib.mkDefault true;
+          itTools.enable = lib.mkDefault true;
+          stirlingPdf.enable = lib.mkDefault true;
+          books.enable = lib.mkDefault true;
+        };
+      };
+    };
+}
+
+==> parts/server/stirling-pdf.nix <==
+# Stirling PDF on localhost:8085 (8080 is Homepage), HTTPS via Caddy at :18085 (tailnet only).
+_: {
+  flake.nixosModules.server-stirling-pdf =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+
+    let
+      cfg = config.modules.services.stirlingPdf;
+      host = "desktop.tailc8366c.ts.net";
+      backend = 8085;
+      port = 18085;
+      # The nixpkgs service Python lacks pdf2image (png_to_webp.py needs it).
+      # Same modules as its env plus pdf2image, first on the service PATH.
+      python = pkgs.python3.withPackages (
+        ps: with ps; [
+          pdf2image
+          pillow
+          numpy
+          opencv4
+          weasyprint
+          fonttools
+        ]
+      );
+    in
+    {
+      options.modules.services.stirlingPdf.enable = lib.mkEnableOption "Stirling PDF";
+
+      config = lib.mkIf cfg.enable {
+        services.stirling-pdf = {
+          enable = true;
+          environment.SERVER_PORT = backend;
+        };
+        systemd.services.stirling-pdf.path = lib.mkBefore [ python ];
+        services.caddy.enable = true;
+        services.caddy.virtualHosts."${host}:${toString port}".extraConfig =
+          "reverse_proxy 127.0.0.1:${toString backend}";
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ port ];
+      };
+    };
+}
+
+==> parts/server/caddy-lan.nix <==
+# LAN names for services that already sit behind Caddy (see caddy.nix): plain HTTP on :80.
+# Pairs with adguard.nix, which resolves *.home.arpa to this server. TEMPORARY with it:
+# if DNS moves to Pi-hole/Blocky/etc, only the "*.home.arpa -> server IP" record changes.
+#
+# Deliberately NOT proxied (same reason as caddy.nix): sonarr, radarr, bazarr, prowlarr,
+# qbittorrent trust requests from localhost, which Caddy would make look local.
+_: {
+  flake.nixosModules.server-caddy-lan =
+    { config, lib, ... }:
+    let
+      cfg = config.modules.services.caddy;
+      domain = "home.arpa";
+
+      apps = {
+        jellyfin = 8096;
+        seerr = 5055;
+        kavita = 5000;
+        uptime = 3001;
+        navidrome = 4533;
+        dash = 8080; # whatever caddy.nix serves on the bare tailnet host (Homepage)
+        todo = 3456; # Vikunja
+        ntfy = 2586;
+      };
+    in
+    {
+      config = lib.mkIf cfg.enable {
+        services.caddy.virtualHosts = lib.mapAttrs' (
+          name: port:
+          lib.nameValuePair "http://${name}.${domain}" {
+            extraConfig = "reverse_proxy 127.0.0.1:${toString port}";
+          }
+        ) apps;
+
+        # LAN access (caddy.nix only opens 80/443 on tailscale0).
+        networking.firewall.allowedTCPPorts = [ 80 ];
+      };
+    };
+}
+
+==> parts/server/freshrss.nix <==
+# FreshRSS: RSS reader. Caddy vhost https://\<host\>:18087 (tailnet only).
+# Login password: put it in /var/lib/freshrss-password (file is created empty, owned by freshrss).
+_: {
+  flake.nixosModules.server-freshrss =
+    { config, lib, ... }:
+
+    let
+      cfg = config.modules.services.freshrss;
+      host = "desktop.tailc8366c.ts.net";
+      port = 18087;
+    in
+    {
+      options.modules.services.freshrss.enable = lib.mkEnableOption "FreshRSS";
+
+      config = lib.mkIf cfg.enable {
+        services.freshrss = {
+          enable = true;
+          webserver = "caddy";
+          virtualHost = "${host}:${toString port}";
+          baseUrl = "https://${host}:${toString port}";
+          authType = "form";
+          defaultUser = "jano";
+          passwordFile = "/var/lib/freshrss-password";
+        };
+        systemd.tmpfiles.rules = [ "f /var/lib/freshrss-password 0600 freshrss freshrss -" ];
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ port ];
+      };
+    };
+}

@@ -19,10 +19,10 @@ scripts/         helper scripts (drv-check.sh)
 | `core/` | boot, fonts, home-manager, locale, nix, shell, users (always on) |
 | `hardware/` | firmware, bluetooth, drives, nvidia, cachyos, openrgb (`modules.hardware.enable` + one flag each) |
 | `services/` | audio, networking, printing, ssh, flatpak, waydroid, powertop, smartd, qmk, tailscale, virtualbox, backup, scrub, ntfy-alerts, wol, artcraft |
-| `server/` | home-server services: adguard, books, caddy, freshrss, homepage, it-tools, jellyfin, kavita, media-stack, media-tracker, navidrome, ntfy, open-webui, openwa, stirling-pdf, uptime-kuma, vikunja |
+| `server/` | home-server services: adguard, books, caddy, freshrss, homepage, it-tools, jellyfin, kavita, media-stack, media-tracker, navidrome, ntfy, openwa, stirling-pdf, uptime-kuma, vikunja |
 | `theme/` | `default.nix`, `stylix.nix`; `_palette.nix` is plain data (skipped by import-tree, passed to modules as `theme`) |
 | `desktop/` | session (SDDM, Wayland basics), compositor (niri), shell (Noctalia), dotfiles |
-| `programs/` | profile `full`/`lean`, deskflow, apps, office, files, ai, spotify, orchard, niXscout, TUIs |
+| `programs/` | profile `full`/`lean`, deskflow, apps, files, spotify, TUIs |
 | `dev/` | `fullstack`, `java` |
 | `gaming.nix` | `modules.gaming.{steam,gamemode,all}` |
 | `hosts/` | one file per host |

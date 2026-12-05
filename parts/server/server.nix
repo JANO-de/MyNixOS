@@ -22,7 +22,6 @@ _: {
           kavita.enable = lib.mkDefault true;
           homepage.enable = lib.mkDefault true;
           uptimeKuma.enable = lib.mkDefault true;
-          openWebui.enable = lib.mkDefault true;
           caddy.enable = lib.mkDefault true;
           openwa.enable = lib.mkDefault true;
           freshrss.enable = lib.mkDefault true;

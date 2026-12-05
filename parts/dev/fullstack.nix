@@ -1,4 +1,4 @@
-# Full-stack development: editor, compilers, Rust (cargo), language tooling, Nix tooling, nix-ld.
+# Full-stack development: editors (VSCodium + Zed), compilers, Rust (cargo), language tooling, Nix tooling, nix-ld.
 _: {
   flake.nixosModules.dev-fullstack =
     {
@@ -16,6 +16,7 @@ _: {
       config = lib.mkIf cfg {
         environment.systemPackages = with pkgs; [
           vscodium
+          zed-editor # native Wayland/Vulkan; use zed-editor-fhs if downloaded LSPs misbehave
           gcc
           gdb
           clang-tools
@@ -30,8 +31,12 @@ _: {
           uv
           nixd
           nixfmt
-          direnv
         ];
+
+        programs.direnv = {
+          enable = true;
+          nix-direnv.enable = true;
+        };
 
         programs.nix-ld = {
           enable = true;

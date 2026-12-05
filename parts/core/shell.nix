@@ -33,7 +33,6 @@ _: {
           cat = "bat";
           grep = "rg";
           find = "fd";
-          ps = "procs";
           zz = "z";
           vim = "nvim";
           g = "git";
@@ -41,7 +40,6 @@ _: {
           gc = "git commit";
           gp = "git push";
           gl = "git log --oneline --graph";
-          ff = "fastfetch";
         };
       };
 

@@ -7,6 +7,7 @@ _: {
       config = lib.mkIf config.modules.services.enable {
         services.printing.enable = true;
         services.printing.browsed.enable = false;
+        services.ipp-usb.enable = true;
         services.avahi = {
           enable = true;
           nssmdns4 = true;
@@ -18,7 +19,7 @@ _: {
             {
               name = "Brother_HL-L3220CW";
               description = "Brother HL-L3220CW";
-              deviceUri = "ipp://BRW4845E63B0175.local:631/ipp/print";
+              deviceUri = "ipp://192.168.0.111:631/ipp/print";
               model = "everywhere";
               ppdOptions.PageSize = "A4";
             }

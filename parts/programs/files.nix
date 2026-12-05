@@ -17,7 +17,6 @@ _: {
         environment.systemPackages = with pkgs; [
           nautilus
           yazi
-          chafa
           ffmpegthumbnailer
           poppler-utils
           p7zip

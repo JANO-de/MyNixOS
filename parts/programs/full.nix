@@ -1,5 +1,5 @@
 # Full profile (desktop, laptop): a bundle. It switches on every program module a full machine has.
-# Members use mkDefault, so a host can still turn one off, e.g. modules.programs.ai.enable = false.
+# Members use mkDefault, so a host can still turn one off.
 _: {
   flake.nixosModules.programs-full =
     { config, lib, ... }:
@@ -12,9 +12,7 @@ _: {
         modules.dev.fullstack = lib.mkDefault true;
 
         modules.programs.apps.enable = lib.mkDefault true;
-        modules.programs.office.enable = lib.mkDefault true;
         modules.programs.files.enable = lib.mkDefault true;
-        modules.programs.ai.enable = lib.mkDefault true;
         modules.programs.spotify.enable = lib.mkDefault true;
       };
     };

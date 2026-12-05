@@ -25,5 +25,4 @@
 - [x] gamescope CAP_SYS_NICE
 
 ## Open
-- [ ] niXscout: final app name (`nixscout` is a placeholder)
 - [ ] Secrets: all services read them from files on the host; add sops-nix or agenix only if you want them in git

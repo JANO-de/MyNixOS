@@ -65,7 +65,7 @@ flake.nix ──import-tree──▶ parts/**.nix  (each defines flake.nixosModu
         sets modules.* flags, lists host-only modules, adds lib.commonModules
 ```
 
-- `mkHost` (in `parts/lib.nix`) adds Home Manager, forge, niri-flake, Noctalia, Stylix, nix-gaming and the overlays (`rust-overlay`, `self.overlays.default`).
+- `mkHost` (in `parts/lib.nix`) adds Home Manager, forge, niri-flake, Noctalia, Stylix, nix-gaming and the overlay (`self.overlays.default`).
 - **Dendritic**: every file under `parts/` is a flake-parts module found by `import-tree`; a feature is `flake.nixosModules.<area>-<name>`. Names starting with `_` are skipped.
 - `lib.commonModules` lists the option-gated modules every host gets; a host lists only its own extras (modules with no enable switch).
 
@@ -90,7 +90,7 @@ Details: [`.plan/docs/hosts.md`](.plan/docs/hosts.md).
 | `server` | `modules.server.enable`, `modules.services.*` | the home-server services (Jellyfin, media stack, Kavita, Caddy, Homepage, ...) |
 | `theme` | `modules.theme.enable` | palette (plain data, passed to all modules as `theme`), Stylix |
 | `desktop` | `modules.desktop.*` | session, compositor (`niri`), shell (`noctalia`), dotfiles |
-| `programs` | `modules.programs.*`, `programs.*` | profile `full`/`lean`, deskflow, apps, orchard, niXscout, TUIs |
+| `programs` | `modules.programs.*`, `programs.*` | profile `full`/`lean`, deskflow, apps, TUIs |
 | `dev` | `modules.dev.*` | `fullstack`, `java` |
 | `gaming` | `modules.gaming.*` | `steam`, `gamemode`, `all` |
 
@@ -98,11 +98,11 @@ Every option, with its file: [`.plan/docs/modules.md`](.plan/docs/modules.md).
 
 ## Dotfiles
 
-`modules.desktop.dotfiles.enable` links `~/.config/{kitty,niri,rofi}` to `hosts/<host>/dotfiles/<name>` **in the live checkout** (not the Nix store), so edits apply without a rebuild and `git diff` shows every change.
+`modules.desktop.dotfiles.enable` links `~/.config/{kitty,niri}` to `hosts/<host>/dotfiles/<name>` **in the live checkout** (not the Nix store), so edits apply without a rebuild and `git diff` shows every change.
 
 ## Flake inputs
 
-nixpkgs `nixos-26.05`, home-manager, stylix, niri-flake (pinned), noctalia, nix-gaming, nix-cachyos-kernel (pinned), rust-overlay, forge, zen-browser, opencode-flake, claude-desktop, flake-parts, import-tree, treefmt-nix, git-hooks and a few app sources. Policy per input: [`.plan/docs/inputs.md`](.plan/docs/inputs.md).
+nixpkgs `nixos-26.05`, home-manager, stylix, niri-flake (pinned), noctalia, nix-gaming, nix-cachyos-kernel (pinned), forge, zen-browser, flake-parts, import-tree, treefmt-nix, git-hooks and a few app sources. Policy per input: [`.plan/docs/inputs.md`](.plan/docs/inputs.md).
 
 ## Recipes
 
