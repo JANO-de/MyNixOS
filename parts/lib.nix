@@ -103,6 +103,7 @@ in
           inputs.noctalia.nixosModules.default
           inputs.stylix.nixosModules.stylix
           inputs.nix-gaming.nixosModules.platformOptimizations
+          inputs.jovian.nixosModules.default
         ]
         ++ map resolve (lib.unique modules)
         ++ [

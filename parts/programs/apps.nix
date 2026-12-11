@@ -18,6 +18,7 @@ _: {
 
       config = lib.mkIf cfg.enable {
         environment.systemPackages = with pkgs; [
+          moonlight-qt
           inputs.zen-browser.packages.${system}.default
           obsidian
           android-tools

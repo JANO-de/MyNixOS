@@ -15,6 +15,7 @@ _: {
         all = lib.mkEnableOption "every gaming module (steam, gamemode)";
         steam = lib.mkEnableOption "Steam";
         gamemode = lib.mkEnableOption "GameMode";
+        decky = lib.mkEnableOption "Decky Loader (Steam plugin loader, for CSS Loader themes)";
       };
 
       config = lib.mkMerge [
@@ -27,6 +28,13 @@ _: {
         (lib.mkIf cfg.gamemode {
           programs.gamemode.enable = true;
           users.users.jano.extraGroups = [ "gamemode" ];
+        })
+
+        (lib.mkIf cfg.decky {
+          jovian.decky-loader = {
+            enable = true;
+            user = "jano";
+          };
         })
 
         (lib.mkIf cfg.steam {
