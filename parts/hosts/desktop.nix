@@ -26,21 +26,6 @@
       modules.desktop.shell = "noctalia";
       services.upower.enable = true; # battery service
 
-      # RimWorld with ~1500 mods can fill the 16 GiB of RAM and freeze the whole PC.
-      # earlyoom kills the biggest process first (the game) instead of letting the system lock up.
-      services.earlyoom = {
-        enable = true;
-        freeMemThreshold = 5; # % of RAM free
-        freeSwapThreshold = 10; # % of swap free
-        enableNotifications = true;
-        extraArgs = [
-          "--prefer"
-          "(^|/)(RimWorldLinux|RimWorldWin64\\.exe)$"
-          "--avoid"
-          "(^|/)(niri|noctalia|systemd|sshd|dockerd|tailscaled|jellyfin|qbittorrent-nox)$"
-        ];
-      };
-
       # Without this, custom substituters (e.g. from a flake's nixConfig) are
       # silently ignored for this user's builds, and the daemon just rebuilds from
       # source.

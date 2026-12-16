@@ -796,6 +796,7 @@
         "treefmt-nix": "treefmt-nix",
         "viu": "viu",
         "ytm-player": "ytm-player",
+        "zapfast": "zapfast",
         "zen-browser": "zen-browser"
       }
     },
@@ -814,6 +815,27 @@
       "original": {
         "path": "/home/jano/Proyectos/rscord",
         "type": "path"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "zapfast",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1789977098,
+        "narHash": "sha256-fKY4BedarKx4aR0+UOHk65hhDW8pxFytFkaUi0VYDYk=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "2776e42828203ec89511699c8dcdedec69ab98e1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "serein": {
@@ -1104,6 +1126,27 @@
       "original": {
         "owner": "peternaame-boop",
         "repo": "ytm-player",
+        "type": "github"
+      }
+    },
+    "zapfast": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1797290914,
+        "narHash": "sha256-OrzGwZihXT2xC+G9+maCYRz6BlZUK4D9WR8OteKWYqk=",
+        "owner": "crmne",
+        "repo": "zapfast",
+        "rev": "1926cd8dfcf3c35707b6bdf7444ef3ffec6fb7a2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "crmne",
+        "repo": "zapfast",
         "type": "github"
       }
     },
