@@ -27,6 +27,7 @@ _: {
           inputs.serein.packages.${pkgs.stdenv.hostPlatform.system}.default
           strawberry
           parabolic
+          zapfast
           bazaar
           bitwarden-cli
           inputs.viu.packages.${system}.default
