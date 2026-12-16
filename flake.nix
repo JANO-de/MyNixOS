@@ -36,6 +36,12 @@
       url = "github:youwen5/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    zapfast = {
+      url = "github:crmne/zapfast";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     viu = {
       url = "github:viu-media/viu";
       inputs.nixpkgs.follows = "nixpkgs";
