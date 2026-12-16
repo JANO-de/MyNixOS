@@ -22,9 +22,6 @@
       modules.desktop.compositor = "niri";
       modules.desktop.shell = "noctalia";
 
-      # Deskflow: this machine serves the keyboard/mouse; desktop joins.
-      modules.programs.deskflow.role = "server";
-
       # Without this, custom substituters (e.g. from a flake's nixConfig) are
       # silently ignored for this user's builds, and the daemon just rebuilds from
       # source.
@@ -34,7 +31,6 @@
       ];
 
       programs.nyaa-si.enable = true;
-      networking.firewall.allowedTCPPorts = [ 24800 ];
 
       # Hybrid graphics (Intel iGPU + RTX 3050): PRIME offload.
       hardware.nvidia.prime = {

@@ -80,6 +80,10 @@ _: {
             CSRFProtection = false;
           };
           serverConfig.BitTorrent."Session\\GlobalMaxRatio" = "0.01";
+          # Without these, qBittorrent downloads into its state dir on / (/var/lib/qBittorrent).
+          serverConfig.BitTorrent."Session\\DefaultSavePath" = "${cfg.downloadDir}/complete";
+          serverConfig.BitTorrent."Session\\TempPathEnabled" = true;
+          serverConfig.BitTorrent."Session\\TempPath" = "${cfg.downloadDir}/incomplete";
         };
 
         environment.systemPackages = [
@@ -113,6 +117,8 @@ _: {
           ''d "${cfg.mediaDir}/Music" 0775 jano users -''
           ''d "${cfg.mediaDir}/Books" 0775 jano users -''
           ''d "${cfg.downloadDir}" 0775 jano users -''
+          ''d "${cfg.downloadDir}/complete" 0775 jano users -''
+          ''d "${cfg.downloadDir}/incomplete" 0775 jano users -''
         ];
 
         # Reachable over Tailscale only.

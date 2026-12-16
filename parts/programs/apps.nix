@@ -19,7 +19,8 @@ _: {
       config = lib.mkIf cfg.enable {
         environment.systemPackages = with pkgs; [
           moonlight-qt
-          inputs.zen-browser.packages.${system}.default
+          #inputs.zen-browser.packages.${system}.default
+          waterfox
           obsidian
           android-tools
           vesktop

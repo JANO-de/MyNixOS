@@ -1,4 +1,4 @@
-# Lean profile: CLI essentials + ffmpeg/yt-dlp + zathura + deskflow (all hosts).
+# Lean profile: CLI essentials + ffmpeg/yt-dlp + zathura (all hosts).
 _: {
   flake.nixosModules.programs-lean =
     {
@@ -48,8 +48,6 @@ _: {
         appimage-run
         ffmpeg
         yt-dlp
-
-        deskflow
 
         (zathura.override {
           plugins = with zathuraPkgs; [

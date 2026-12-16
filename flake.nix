@@ -66,9 +66,11 @@
     };
 
     jovian = {
-      url = "github:Jovian-Experiments/Jovian-NixOS";
+      url = "github:Jovian-Experiments/Jovian-NixOS/8f97d1dee8c0971b01cd6b17ccf913e8bb70f5d5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Only used for a newer decky-loader package (see the gaming module).
+    jovian-decky.url = "github:Jovian-Experiments/Jovian-NixOS";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:mightyiam/import-tree";

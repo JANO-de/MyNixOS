@@ -4,7 +4,7 @@
 #                            ones it needs on with modules.*; the order is the old loader's.
 #   flake.lib.mkHost         the one place that builds a nixosSystem. Strings in `modules` are
 #                            names under flake.nixosModules, anything else is passed through.
-# Host-only modules (no enable switch, e.g. server-vikunja) are listed by the host itself.
+# Host-only modules (no enable switch, e.g. server-ntfy) are listed by the host itself.
 {
   inputs,
   self,
@@ -47,25 +47,15 @@ let
     "programs-apps"
     "programs-files"
     "programs-spotify"
-    "programs-deskflow"
     "nyaa-si"
     "programs-ytm-player"
     "programs-ytui"
     # server
-    "server-books"
-    "server-caddy-lan"
-    "server-caddy"
-    "server-freshrss"
     "server-homepage"
-    "server-it-tools"
     "server-jellyfin"
-    "server-kavita"
     "server-media-stack"
     "server-media-tracker"
-    "server-openwa"
     "server"
-    "server-stirling-pdf"
-    "server-uptime-kuma"
     # services
     "services"
     "services-networking"

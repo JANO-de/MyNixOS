@@ -75,8 +75,8 @@ Details: [`.plan/docs/architecture.md`](.plan/docs/architecture.md).
 
 | Host | Notes |
 |------|-------|
-| `desktop` | Deskflow client, OpenRGB, data drives, the home server (`modules.server.enable`), backups, ntfy, AdGuard, Navidrome |
-| `laptop` | Deskflow server, PRIME offload, Artcraft |
+| `desktop` | OpenRGB, data drives, the home server (`modules.server.enable`), backups, ntfy, AdGuard, Navidrome |
+| `laptop` | PRIME offload, Artcraft |
 
 Details: [`.plan/docs/hosts.md`](.plan/docs/hosts.md).
 
@@ -87,10 +87,10 @@ Details: [`.plan/docs/hosts.md`](.plan/docs/hosts.md).
 | `core` | always on | boot, nix, users, locale, fonts, shell, home-manager |
 | `hardware` | `modules.hardware.*` | firmware, bluetooth, drives, `nvidia`, `cachyos`, `openrgb` |
 | `services` | `modules.services.*` | audio, networking, printing, ssh, flatpak, waydroid, powertop, smartd, qmk, tailscale, virtualbox, backup |
-| `server` | `modules.server.enable`, `modules.services.*` | the home-server services (Jellyfin, media stack, Kavita, Caddy, Homepage, ...) |
+| `server` | `modules.server.enable`, `modules.services.*` | the home-server services (Jellyfin, media stack, Homepage, ...) |
 | `theme` | `modules.theme.enable` | palette (plain data, passed to all modules as `theme`), Stylix |
 | `desktop` | `modules.desktop.*` | session, compositor (`niri`), shell (`noctalia`), dotfiles |
-| `programs` | `modules.programs.*`, `programs.*` | profile `full`/`lean`, deskflow, apps, TUIs |
+| `programs` | `modules.programs.*`, `programs.*` | profile `full`/`lean`, apps, TUIs |
 | `dev` | `modules.dev.*` | `fullstack`, `java` |
 | `gaming` | `modules.gaming.*` | `steam`, `gamemode`, `all` |
 

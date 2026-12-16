@@ -1,5 +1,5 @@
 # Gaming: steam + gamescope, gamemode, and the `all` bundle.
-_: {
+{ inputs, ... }: {
   flake.nixosModules.gaming =
     {
       config,
@@ -31,15 +31,31 @@ _: {
         })
 
         (lib.mkIf cfg.decky {
+          nixpkgs.config.permittedInsecurePackages = [ "pnpm-9.15.9" ];
           jovian.decky-loader = {
             enable = true;
             user = "jano";
+            package =
+              (import inputs.jovian-decky.inputs.nixpkgs {
+                inherit (pkgs.stdenv.hostPlatform) system;
+                overlays = [ inputs.jovian-decky.overlays.default ];
+              }).jovianPackages.decky-loader;
+            extraPackages = [ pkgs.python3 ];
           };
         })
 
         (lib.mkIf cfg.steam {
           programs.steam = {
             enable = true;
+            package = pkgs.steam.override {
+              platformArgs = "";
+              # Pressure-vessel (el contenedor interno de Steam) oculta
+              # /var/lib/decky-loader. Esta variable expone la carpeta de packs
+              # de Audio Loader para que steamui/sounds_custom resuelva.
+              extraEnv = {
+                PRESSURE_VESSEL_FILESYSTEMS_RO = "/var/lib/decky-loader/sounds";
+              };
+            };
             remotePlay.openFirewall = true;
             localNetworkGameTransfers.openFirewall = true;
             gamescopeSession.enable = true;
@@ -47,7 +63,7 @@ _: {
           };
           programs.gamescope = {
             enable = true;
-            capSysNice = true;
+            capSysNice = false;
           };
           hardware.graphics.enable32Bit = true;
           nix.settings = {
@@ -57,6 +73,24 @@ _: {
           environment.systemPackages = [
             pkgs.xwayland-satellite
             pkgs.vulkan-tools
+            (lib.hiPrio (
+              pkgs.makeDesktopItem {
+                name = "steam";
+                desktopName = "Steam Big Picture";
+                comment = "Steam en modo Big Picture";
+                exec = "steam -gamepadui %U";
+                icon = "steam";
+                categories = [
+                  "Network"
+                  "FileTransfer"
+                  "Game"
+                ];
+                mimeTypes = [
+                  "x-scheme-handler/steam"
+                  "x-scheme-handler/steamlink"
+                ];
+              }
+            ))
           ];
         })
       ];

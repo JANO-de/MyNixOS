@@ -5,10 +5,10 @@ _: {
       enable = true;
       environmentFile = "/root/navidrome.env";
       group = "users"; # media is jano:users, 0775
-      openFirewall = true; # remove if Caddy fronts it
+      openFirewall = true;
       settings = {
         MusicFolder = "/mnt/storage/media/Music";
-        Address = "0.0.0.0"; # use "127.0.0.1" behind Caddy
+        Address = "0.0.0.0";
         Port = 4533;
       };
     };

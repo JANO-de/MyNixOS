@@ -1,6 +1,6 @@
 # Networking: NetworkManager, firewall, reverse-path.
 # Nothing is opened on every interface any more: services open their own ports on
-# tailscale0 only (see media-stack.nix, homepage.nix, caddy.nix). Jellyfin still
+# tailscale0 only (see media-stack.nix, homepage.nix). Jellyfin still
 # opens its own.
 _: {
   flake.nixosModules.services-networking =

@@ -9,6 +9,8 @@ _: {
       host = "desktop.tailc8366c.ts.net";
       local = "http://localhost";
       secretsFile = "/var/lib/homepage-secrets.env";
+      # Not 8080: Steam's CEF debugger (used by Decky Loader) needs that port.
+      port = 8082;
 
       # Weather widget coordinates: change to your city.
       latitude = 36.13;
@@ -19,14 +21,14 @@ _: {
     in
     {
       options.modules.services.homepage.enable =
-        lib.mkEnableOption "Homepage dashboard on :8080 (reachable over Tailscale)";
+        lib.mkEnableOption "Homepage dashboard on :${toString port} (reachable over Tailscale)";
 
       config = lib.mkIf cfg.enable {
         services.homepage-dashboard = {
           enable = true;
-          listenPort = 8080;
+          listenPort = port;
           # Homepage rejects requests whose Host header isn't listed here.
-          allowedHosts = "${host},${host}:8080,localhost:8080,127.0.0.1:8080,dash.home.arpa";
+          allowedHosts = "${host},${host}:${toString port},localhost:${toString port},127.0.0.1:${toString port}";
           environmentFiles = [ secretsFile ];
 
           # Gradient only shows if the background image can't load (offline).
@@ -99,7 +101,7 @@ _: {
             {
               "Media" = [
                 (svc "Jellyfin" {
-                  href = "http://jellyfin.home.arpa";
+                  href = "http://${host}:8096";
                   description = "Watch movies, shows and music";
                   icon = "jellyfin.png";
                   siteMonitor = "${local}:8096";
@@ -114,7 +116,7 @@ _: {
                   };
                 })
                 (svc "Jellyseerr" {
-                  href = "http://seerr.home.arpa";
+                  href = "http://${host}:5055";
                   description = "Request movies and shows";
                   icon = "jellyseerr.png";
                   siteMonitor = "${local}:5055";
@@ -124,32 +126,8 @@ _: {
                     key = "{{HOMEPAGE_VAR_JELLYSEERR_KEY}}";
                   };
                 })
-                (svc "FreshRSS" {
-                  href = "https://${host}:18087";
-                  description = "RSS reader";
-                  icon = "freshrss.png";
-                  siteMonitor = "https://${host}:18087";
-                })
-                (svc "Kapowarr" {
-                  href = "https://${host}:15656";
-                  description = "Comics downloader";
-                  icon = "kapowarr.png";
-                  siteMonitor = "${local}:5656";
-                })
-                (svc "Shelfmark" {
-                  href = "https://${host}:18084";
-                  description = "Search and download books";
-                  icon = "shelfmark.png";
-                  siteMonitor = "${local}:8084";
-                })
-                (svc "Kavita" {
-                  href = "http://kavita.home.arpa";
-                  description = "Books, comics and manga";
-                  icon = "kavita.png";
-                  siteMonitor = "${local}:5000";
-                })
                 (svc "Navidrome" {
-                  href = "http://navidrome.home.arpa";
+                  href = "http://${host}:4533";
                   description = "Music streaming (Subsonic)";
                   icon = "navidrome.png";
                   siteMonitor = "${local}:4533";
@@ -159,7 +137,7 @@ _: {
             {
               "Automation" = [
                 (svc "Sonarr" {
-                  href = "http://100.116.102.50:8989";
+                  href = "http://${host}:8989";
                   description = "TV shows and anime";
                   icon = "sonarr.png";
                   siteMonitor = "${local}:8989";
@@ -171,7 +149,7 @@ _: {
                   };
                 })
                 (svc "Radarr" {
-                  href = "http://100.116.102.50:7878";
+                  href = "http://${host}:7878";
                   description = "Movies";
                   icon = "radarr.png";
                   siteMonitor = "${local}:7878";
@@ -183,7 +161,7 @@ _: {
                   };
                 })
                 (svc "Prowlarr" {
-                  href = "http://100.116.102.50:9696";
+                  href = "http://${host}:9696";
                   description = "Indexers";
                   icon = "prowlarr.png";
                   siteMonitor = "${local}:9696";
@@ -194,19 +172,19 @@ _: {
                   };
                 })
                 (svc "Lidarr" {
-                  href = "http://100.116.102.50:8686";
+                  href = "http://${host}:8686";
                   description = "Music";
                   icon = "lidarr.png";
                   siteMonitor = "${local}:8686";
                 })
                 (svc "Bazarr" {
-                  href = "http://100.116.102.50:6767";
+                  href = "http://${host}:6767";
                   description = "Subtitles";
                   icon = "bazarr.png";
                   siteMonitor = "${local}:6767";
                 })
                 (svc "qBittorrent" {
-                  href = "http://100.116.102.50:8112";
+                  href = "http://${host}:8112";
                   description = "Downloads";
                   icon = "qbittorrent.png";
                   siteMonitor = "${local}:8112";
@@ -242,29 +220,6 @@ _: {
             }
             {
               "System" = [
-                (svc "Stirling PDF" {
-                  href = "https://${host}:18085";
-                  description = "PDF tools";
-                  icon = "stirling-pdf.png";
-                  siteMonitor = "${local}:8085";
-                })
-                (svc "IT-Tools" {
-                  href = "https://${host}:18090";
-                  description = "Developer toolbox";
-                  icon = "it-tools.png";
-                })
-                (svc "Uptime Kuma" {
-                  href = "http://uptime.home.arpa";
-                  description = "Service monitoring and alerts";
-                  icon = "uptime-kuma.png";
-                  siteMonitor = "${local}:3001";
-                })
-                (svc "Vikunja" {
-                  href = "http://todo.home.arpa";
-                  description = "To-do lists and tasks";
-                  icon = "vikunja.png";
-                  siteMonitor = "${local}:3456";
-                })
                 (svc "Tailscale" {
                   href = "https://login.tailscale.com/admin/machines";
                   description = "Tailnet machines";
@@ -277,12 +232,6 @@ _: {
           bookmarks = [
             {
               "Dev" = [
-                (svc "Stirling PDF" [
-                  {
-                    abbr = "SP";
-                    href = "https://${host}:18085";
-                  }
-                ])
                 (svc "GitHub" [
                   {
                     abbr = "GH";
@@ -374,7 +323,7 @@ _: {
 
         # Dashboard reachable from the tailnet only.
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-          8080
+          port
         ];
       };
     };

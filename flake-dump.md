@@ -68,6 +68,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    jovian = {
+      url = "github:Jovian-Experiments/Jovian-NixOS/8f97d1dee8c0971b01cd6b17ccf913e8bb70f5d5";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Only used for a newer decky-loader package (see the gaming module).
+    jovian-decky.url = "github:Jovian-Experiments/Jovian-NixOS";
+
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:mightyiam/import-tree";
 
@@ -505,6 +512,8 @@ _: {
       host = "desktop.tailc8366c.ts.net";
       local = "http://localhost";
       secretsFile = "/var/lib/homepage-secrets.env";
+      # Not 8080: Steam's CEF debugger (used by Decky Loader) needs that port.
+      port = 8082;
 
       # Weather widget coordinates: change to your city.
       latitude = 36.13;
@@ -515,14 +524,14 @@ _: {
     in
     {
       options.modules.services.homepage.enable =
-        lib.mkEnableOption "Homepage dashboard on :8080 (reachable over Tailscale)";
+        lib.mkEnableOption "Homepage dashboard on :${toString port} (reachable over Tailscale)";
 
       config = lib.mkIf cfg.enable {
         services.homepage-dashboard = {
           enable = true;
-          listenPort = 8080;
+          listenPort = port;
           # Homepage rejects requests whose Host header isn't listed here.
-          allowedHosts = "${host},${host}:8080,localhost:8080,127.0.0.1:8080,dash.home.arpa";
+          allowedHosts = "${host},${host}:${toString port},localhost:${toString port},127.0.0.1:${toString port},dash.home.arpa";
           environmentFiles = [ secretsFile ];
 
           # Gradient only shows if the background image can't load (offline).
@@ -870,7 +879,7 @@ _: {
 
         # Dashboard reachable from the tailnet only.
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-          8080
+          port
         ];
       };
     };
@@ -1957,6 +1966,7 @@ in
           inputs.noctalia.nixosModules.default
           inputs.stylix.nixosModules.stylix
           inputs.nix-gaming.nixosModules.platformOptimizations
+          inputs.jovian.nixosModules.default
         ]
         ++ map resolve (lib.unique modules)
         ++ [
@@ -2439,7 +2449,12 @@ _: {
 # Printing: CUPS plus Avahi so network printers (driverless IPP) are discovered.
 _: {
   flake.nixosModules.services-printing =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
 
     {
       config = lib.mkIf config.modules.services.enable {
@@ -2468,7 +2483,10 @@ _: {
         # Wait for the network and cups, then give the printer a moment to wake up
         # before trying to connect during activation.
         systemd.services.ensure-printers = {
-          after = [ "network-online.target" "cups.service" ];
+          after = [
+            "network-online.target"
+            "cups.service"
+          ];
           wants = [ "network-online.target" ];
           preStart = "${pkgs.coreutils}/bin/sleep 5";
         };
@@ -2898,7 +2916,7 @@ _: {
 ## parts/gaming.nix
 ```nix
 # Gaming: steam + gamescope, gamemode, and the `all` bundle.
-_: {
+{ inputs, ... }: {
   flake.nixosModules.gaming =
     {
       config,
@@ -2914,6 +2932,7 @@ _: {
         all = lib.mkEnableOption "every gaming module (steam, gamemode)";
         steam = lib.mkEnableOption "Steam";
         gamemode = lib.mkEnableOption "GameMode";
+        decky = lib.mkEnableOption "Decky Loader (Steam plugin loader, for CSS Loader themes)";
       };
 
       config = lib.mkMerge [
@@ -2928,6 +2947,20 @@ _: {
           users.users.jano.extraGroups = [ "gamemode" ];
         })
 
+        (lib.mkIf cfg.decky {
+          nixpkgs.config.permittedInsecurePackages = [ "pnpm-9.15.9" ];
+          jovian.decky-loader = {
+            enable = true;
+            user = "jano";
+            package =
+              (import inputs.jovian-decky.inputs.nixpkgs {
+                inherit (pkgs.stdenv.hostPlatform) system;
+                overlays = [ inputs.jovian-decky.overlays.default ];
+              }).jovianPackages.decky-loader;
+            extraPackages = [ pkgs.python3 ];
+          };
+        })
+
         (lib.mkIf cfg.steam {
           programs.steam = {
             enable = true;
@@ -2938,7 +2971,7 @@ _: {
           };
           programs.gamescope = {
             enable = true;
-            capSysNice = true;
+            capSysNice = false;
           };
           hardware.graphics.enable32Bit = true;
           nix.settings = {
@@ -2948,6 +2981,15 @@ _: {
           environment.systemPackages = [
             pkgs.xwayland-satellite
             pkgs.vulkan-tools
+            (lib.hiPrio (pkgs.makeDesktopItem {
+              name = "steam";
+              desktopName = "Steam";
+              comment = "Application for managing and playing games on Steam";
+              exec = "steam -gamepadui %U";
+              icon = "steam";
+              categories = [ "Network" "FileTransfer" "Game" ];
+              mimeTypes = [ "x-scheme-handler/steam" "x-scheme-handler/steamlink" ];
+            }))
           ];
         })
       ];
@@ -3993,6 +4035,7 @@ _: {
       modules.server.enable = true; # all home-server services (tailscale stays separate)
       modules.theme.enable = true;
       modules.gaming.all = true;
+      modules.gaming.decky = true;
       modules.programs.enable = true;
       modules.desktop.enable = true;
       modules.desktop.compositor = "niri";

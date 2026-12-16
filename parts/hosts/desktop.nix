@@ -19,11 +19,27 @@
       modules.server.enable = true; # all home-server services (tailscale stays separate)
       modules.theme.enable = true;
       modules.gaming.all = true;
+      modules.gaming.decky = true;
       modules.programs.enable = true;
       modules.desktop.enable = true;
       modules.desktop.compositor = "niri";
       modules.desktop.shell = "noctalia";
       services.upower.enable = true; # battery service
+
+      # RimWorld with ~1500 mods can fill the 16 GiB of RAM and freeze the whole PC.
+      # earlyoom kills the biggest process first (the game) instead of letting the system lock up.
+      services.earlyoom = {
+        enable = true;
+        freeMemThreshold = 5; # % of RAM free
+        freeSwapThreshold = 10; # % of swap free
+        enableNotifications = true;
+        extraArgs = [
+          "--prefer"
+          "(^|/)(RimWorldLinux|RimWorldWin64\\.exe)$"
+          "--avoid"
+          "(^|/)(niri|noctalia|systemd|sshd|dockerd|tailscaled|jellyfin|qbittorrent-nox)$"
+        ];
+      };
 
       # Without this, custom substituters (e.g. from a flake's nixConfig) are
       # silently ignored for this user's builds, and the daemon just rebuilds from
@@ -54,12 +70,6 @@
         ];
       };
 
-      # Deskflow: this machine joins the laptop's keyboard/mouse server.
-      modules.programs.deskflow = {
-        role = "client";
-        serverAddress = "laptop";
-      };
-
       programs.nyaa-si.enable = true;
       programs.ytm-player.enable = true;
       programs.ytui.enable = true;
@@ -72,7 +82,6 @@
   flake.nixosConfigurations.desktop = self.lib.mkHost {
     modules = [
       "host-desktop"
-      "server-vikunja"
       "server-ntfy"
       "services-ntfy-alerts"
       "theme-stylix"
