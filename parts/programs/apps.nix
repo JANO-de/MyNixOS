@@ -20,7 +20,7 @@ _: {
         environment.systemPackages = with pkgs; [
           moonlight-qt
           #inputs.zen-browser.packages.${system}.default
-          waterfox
+          librewolf
           obsidian
           android-tools
           vesktop
