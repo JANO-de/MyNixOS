@@ -23,7 +23,7 @@ _: {
           librewolf
           obsidian
           android-tools
-          vesktop
+          inputs.nixpkgs-unstable.legacyPackages.${system}.vesktop
           inputs.serein.packages.${pkgs.stdenv.hostPlatform.system}.default
           strawberry
           parabolic
