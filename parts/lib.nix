@@ -50,6 +50,7 @@ let
     "nyaa-si"
     "programs-ytm-player"
     "programs-ytui"
+    "programs-streaming"
     # server
     "server-homepage"
     "server-jellyfin"

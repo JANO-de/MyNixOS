@@ -52,14 +52,25 @@
     };
     #classwork.url = "git+file:///home/jano/Proyectos/Classwork";
 
+    youtfast-src = {
+      url = "github:bcosta19/youtfast/v0.14.0";
+      flake = false;
+    };
+    # Not following our nixpkgs, so its binary cache matches.
+    rustle-src = {
+      url = "github:JarrarDoga/Rustle/v0.2.0";
+      flake = false;
+    };
+    ytmrs = {
+      url = "github:mghazalyh/ytmrs";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+    sonora.url = "github:sonorahq/sonora/stable";
+
     # --- TUI apps: plain upstream sources, packaged in pkgs/<name> ---
     nyaa-si-src = {
       url = "https://codeberg.org/madLinux/nyaa-si/archive/v1.0.0.tar.gz";
       flake = false;
-    };
-    rscord = {
-      url = "path:/home/jano/Proyectos/rscord";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     # --- hardware ---
     # CachyOS kernel (laptop). Release branch = CI-built and cached; do NOT
@@ -91,6 +102,8 @@
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    opencode-desktop.url = "github:tomsch/opencode-desktop-nix";
   };
 
   outputs =

@@ -25,6 +25,8 @@ _: {
           android-tools
           inputs.nixpkgs-unstable.legacyPackages.${system}.vesktop
           inputs.serein.packages.${pkgs.stdenv.hostPlatform.system}.default
+          inputs.opencode-desktop.packages.${system}.default
+          opencode
           strawberry
           parabolic
           inputs.zapfast.packages.${system}.default

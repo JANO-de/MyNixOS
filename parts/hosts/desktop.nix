@@ -58,6 +58,10 @@
       programs.nyaa-si.enable = true;
       programs.ytm-player.enable = true;
       programs.ytui.enable = true;
+      modules.programs.streaming.enable = true;
+      modules.programs.streaming.sonora = false;
+      modules.programs.streaming.rustle = false;
+      modules.programs.streaming.ytmrs = true;
 
       modules.desktop.dotfiles.enable = true;
 
@@ -73,7 +77,6 @@
       "server-adguard"
       "programs-music-dl"
       "programs-creamlinux"
-      "programs-rscord"
       "server-music-autotag"
       "services-backup"
       "services-scrub"
