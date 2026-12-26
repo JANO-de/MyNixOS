@@ -15,6 +15,7 @@
         all = lib.mkEnableOption "every gaming module (steam, gamemode)";
         steam = lib.mkEnableOption "Steam";
         gamemode = lib.mkEnableOption "GameMode";
+        vintagestory = lib.mkEnableOption "Vintage Story";
         decky = lib.mkEnableOption "Decky Loader (Steam plugin loader, for CSS Loader themes)";
       };
 
@@ -23,6 +24,10 @@
         (lib.mkIf cfg.all {
           modules.gaming.steam = lib.mkDefault true;
           modules.gaming.gamemode = lib.mkDefault true;
+        })
+
+        (lib.mkIf cfg.vintagestory {
+          environment.systemPackages = [ pkgs.vintagestory ];
         })
 
         (lib.mkIf cfg.gamemode {

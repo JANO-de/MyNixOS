@@ -19,6 +19,7 @@
       modules.server.enable = true; # all home-server services (tailscale stays separate)
       modules.theme.enable = true;
       modules.gaming.all = true;
+      modules.gaming.vintagestory = true;
       modules.gaming.decky = true;
       modules.programs.enable = true;
       modules.desktop.enable = true;
